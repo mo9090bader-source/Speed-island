@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>جزيرة السرعة</title>
 <link rel="manifest" href="app.webmanifest">
-<link rel="apple-touch-icon" href="p1-180.png">
-<link rel="icon" type="image/png" href="p1-192.png">
+<link rel="apple-touch-icon" href="black-180.png">
+<link rel="icon" type="image/png" href="black-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="جزيرة السرعة">
@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 5;
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 6;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -48,7 +48,7 @@ function lay() {
 addEventListener('resize', lay); addEventListener('orientationchange', () => setTimeout(lay, 300)); frame.addEventListener('load', () => { lay(); frame.contentWindow.focus(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-const ICON = '<img src="p1-192.png" width="104" height="104" alt="">';
+const ICON = '<img src="black-192.png" width="104" height="104" alt="">';
 const say = (t, small) => { $('pct').textContent = t; $('note').textContent = small || ''; }, bar = f => { wait.querySelector('u').style.width = Math.round(f * 100) + '%'; };
 function words(html, busy) { asking = true; root.classList.add('ask'); root.classList.toggle('busy', !!busy); wait.innerHTML = ICON + '<b>جزيرة السرعة</b>' + html; lay(); }
 
