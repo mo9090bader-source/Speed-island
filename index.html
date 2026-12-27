@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island';
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 2;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -53,23 +53,41 @@ const say = (t, small) => { $('pct').textContent = t; $('note').textContent = sm
 function words(html, busy) { asking = true; root.classList.add('ask'); root.classList.toggle('busy', !!busy); wait.innerHTML = ICON + '<b>جزيرة السرعة</b>' + html; lay(); }
 
 // ----- the files on the phone -----
-const keyOf = f => f.p + '?' + f.h, TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', webmanifest: 'application/manifest+json' };
+const keyOf = f => f.p + '?' + f.h, TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
 async function kept() { try { const r = await (await caches.open(STORE)).match('files.json'); return r ? await r.json() : null; } catch (e) { return null; } }
 async function listed(ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch('files.json', { cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error('files.json ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 async function keep(L, onPart) { // only what is not here yet comes down, so a broken download goes on where it stopped
   const C = await caches.open(STORE), all = L.files.reduce((s, f) => s + f.s, 0), todo = []; let got = 0, next = 0;
   for (const f of L.files) if (await C.match(keyOf(f))) got += f.s; else todo.push(f); onPart(got / all);
   const one = async f => { for (let k = 0; ; k++) try { const r = await fetch(keyOf(f), { cache: 'no-store' }); if (!r.ok) throw new Error(f.p + ' ' + r.status); const x = await r.blob(); if (x.size !== f.s) throw new Error(f.p + ' ' + x.size + '/' + f.s); await C.put(keyOf(f), new Response(x, { headers: { 'content-type': TYPE[f.p.split('.').pop()] || 'application/octet-stream' } })); break; } catch (e) { if (k > 2 || (e && e.name === 'QuotaExceededError')) throw e; await new Promise(r => setTimeout(r, 900 * (k + 1))); } got += f.s; onPart(got / all); };
-  await Promise.all([0, 1, 2].map(async () => { while (next < todo.length) await one(todo[next++]); }));
+  await Promise.all([0, 1, 2, 3].map(async () => { while (next < todo.length) await one(todo[next++]); }));
   await C.put('files.json', new Response(JSON.stringify(L), { headers: { 'content-type': 'application/json' } }));
   const now = new Set(L.files.map(f => new URL(keyOf(f), location.href).href).concat(new URL('files.json', location.href).href)); for (const q of await C.keys()) if (!now.has(q.url)) await C.delete(q);
 }
 
+// the game reads its big files straight from what is kept here
+let MAP = null; window.SI_file = async p => { if (!MAP) { const L = await kept(); if (!L) return null; MAP = new Map(L.files.map(f => [f.p, keyOf(f)])); } const k = MAP.get(p); return k ? (await caches.open(STORE)).match(k) : null; };
+
+// ----- starts that broke off -----
+// A phone closes a page that takes too much memory, in the middle of anything. So each start is noted down with how far it came; one that broke off makes the next one lighter
+// (window.SI_LEVEL, read by game.html), and after four in a row the page stops trying by itself and says where it ended.
+const BOOT = 'si-boot', noted = () => { try { return JSON.parse(localStorage.getItem(BOOT)) || {}; } catch (e) { return {}; } }; let B = noted(); const note = o => { Object.assign(B, o); try { localStorage.setItem(BOOT, JSON.stringify(B)); } catch (e) { } };
+if (B.on) { if (!B.bg) note({ n: (B.n || 0) + 1, lv: Math.min(2, (B.lv || 0) + 1), last: B.at }); note({ on: 0 }); }
+document.addEventListener('visibilitychange', () => note({ bg: document.hidden ? 1 : 0 })); addEventListener('pagehide', () => note({ bg: 1 }));
+window.SI_lost = () => { if (document.hidden) { document.addEventListener('visibilitychange', () => location.reload(), { once: true }); return; } note({ at: (B.at || '') + ' (GPU)', bg: 0 }); location.reload(); }; // (the phone took the graphics card away)
+function stuck() {
+  words('<span id="pct"></span><small id="note"></small><button id="play">جرّب مرة ثانية</button>'); const v = (/OS (\d+[_.\d]*)/.exec(navigator.userAgent) || [])[1] || '';
+  say('اللعبة تقفل قبل ما تفتح', 'صوّر هذي الشاشة وأرسلها: ' + (B.last || '؟') + ' · ' + B.n + ' · iOS ' + v.replace(/_/g, '.') + ' · ' + screen.width + '×' + screen.height + ' · v' + VERSION); $('play').onclick = () => { note({ n: 0 }); play(); };
+}
+
 // ----- start -----
 function play() {
+  if ((B.n || 0) >= 4) return stuck();
+  window.SI_LEVEL = B.lv || 0; note({ on: 1, at: '0', bg: document.hidden ? 1 : 0 }); let ready = 0;
   asking = false; root.classList.remove('ask', 'busy'); lay();
   wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; frame.src = 'game.html';
-  const poll = setInterval(() => { try { const d = frame.contentDocument; const m = d.getElementById('lmsg'); if (m && (d.getElementById('lbar').firstElementChild.style.width || /خطأ|wrong/.test(m.textContent))) { clearInterval(poll); wait.remove(); } } catch (e) { } }, 200);
+  setInterval(() => { try { const d = frame.contentDocument; const m = d.getElementById('lmsg'); if (m && (d.getElementById('lbar').firstElementChild.style.width || /خطأ|wrong/.test(m.textContent))) { wait.remove(); }
+    if (m) { const on = !d.getElementById('loading').classList.contains('hide'), at = on ? m.textContent.trim() : 'اللعب'; if (at !== B.at) note({ at }); if (!on) { if (!ready) ready = Date.now(); else if (B.n && !document.hidden && Date.now() - ready > 45000) note({ n: 0 }); } } } catch (e) { } }, 250);
 }
 async function install() {
   const old = await kept(); let L = null; try { L = await listed(old ? 2500 : 20000); } catch (e) { }
@@ -80,8 +98,8 @@ async function install() {
     if (!L) throw new Error('no network');
     say(old ? 'نزل تحديث جديد للعبة…' : 'نحفظ اللعبة في جوالك…');
     await navigator.serviceWorker.ready; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
-    await keep(L, f => { bar(f); say((old ? 'نزل تحديث جديد للعبة… ' : 'نحفظ اللعبة في جوالك… ') + Math.floor(f * 100) + '%', old ? '' : 'مرة وحدة بس، حوالي 51 ميجا. خلك على واي فاي ولا تطلع لين يخلص'); });
-    play();
+    await keep(L, f => { bar(f); say((old ? 'نزل تحديث جديد للعبة… ' : 'نحفظ اللعبة في جوالك… ') + Math.floor(f * 100) + '%', old ? '' : 'مرة وحدة بس، حوالي 42 ميجا. خلك على واي فاي ولا تطلع لين يخلص'); });
+    location.reload(); // (the game starts on a clean page)
   } catch (e) {
     if (old) return play(); // (the one that is here still plays)
     const full = e && e.name === 'QuotaExceededError';

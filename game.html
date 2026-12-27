@@ -516,8 +516,11 @@ html[dir=ltr] #mdone b{letter-spacing:.02em}
 <div id="loading"><div class="in"><h1 data-ar="جزيرة السرعة">Speed Island</h1><div id="lbar"><i></i></div><div id="lmsg" data-ar="جاري التحميل…">Loading…</div></div></div>
 
 <script>globalThis.SI_PHONE = 1;</script>
-<script>Element.prototype.requestFullscreen = undefined;</script>
-<script src="a/01.js"></script><script src="a/02.js"></script><script src="a/03.js"></script><script src="a/04.js"></script><script src="a/05.js"></script><script src="a/06.js"></script><script src="a/07.js"></script><script src="a/08.js"></script><script src="a/09.js"></script><script src="a/10.js"></script><script src="a/11.js"></script><script src="a/12.js"></script><script src="a/13.js"></script><script src="a/14.js"></script><script src="a/15.js"></script><script src="a/16.js"></script><script src="a/17.js"></script><script src="a/18.js"></script><script src="a/19.js"></script><script src="a/20.js"></script><script src="a/21.js"></script><script src="a/22.js"></script><script src="a/23.js"></script><script src="a/24.js"></script><script src="a/25.js"></script><script type="module">
+<script>Element.prototype.requestFullscreen = undefined;
+// SI_LIGHT: how much lighter to be (index.html counts the starts that broke off). SIB: raw files (f/): some are read ahead, for the places that cannot wait
+globalThis.SI_LIGHT = 0; try { SI_LIGHT = parent.SI_LEVEL | 0; } catch (e) { }
+globalThis.SIB = { m: new Map(), async read(p) { const h = parent !== self && parent.SI_file ? await parent.SI_file(p).catch(() => null) : null; if (h) return new Uint8Array(await h.arrayBuffer()); for (let k = 0; ; k++) try { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); } catch (e) { if (k > 1) throw e; await new Promise(q => setTimeout(q, 300)); } }, async ahead(L) { for (const p of L) if (p && !this.m.has(p)) this.m.set(p, await this.read(p)); }, get(p) { const b = this.m.get(p); if (!b) throw new Error('not read yet: ' + p); return b; }, take(p) { const b = this.get(p); this.m.delete(p); return b; } };</script>
+<script src="d.js"></script><script type="module">
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -6474,7 +6477,7 @@ function oakBarkMat(moss) {
   m.customProgramCacheKey = () => 'oakBark2'; return m;
 }
 function oakShapes() { // the four trees as geometry, near and middle
-  if (OAKS.sp) return OAKS.sp; const s = atob(ASSET_OAKS.bin), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); const buf = u8.buffer;
+  if (OAKS.sp) return OAKS.sp; const buf = SIB.take(ASSET_OAKS.bin).buffer;
   const geo = (p, leaf) => { const n = p.nv, g = new THREE.BufferGeometry(), P = new Int16Array(buf, p.p, n * 3), U = new Int16Array(buf, p.uv, n * 2), S = new Uint8Array(buf, p.s, n), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { pos[i] = P[i] / 1500; col[i] = leaf ? lerp(1, S[(i / 3) | 0] / 200, .80) : S[(i / 3) | 0] / 200; } for (let i = 0; i < n * 2; i++) uv[i] = U[i] / 1500; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, p.n, n * 3), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(p.i32 ? new Uint32Array(buf, p.i, p.ni) : new Uint16Array(buf, p.i, p.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; };
   OAKS.sp = {}; for (const t of ASSET_OAKS.trees) OAKS.sp[t.kind] = { H: t.h, R: t.r, leafMap: oakTex('leaf', true, false), leafAlpha: oakTex('leafa', false, false), barkMap: oakTex('bark', true, true), bake: [1.12, 0x5f7434], leaf: geo(t.leaf, true), leafMid: geo(t.leafMid, true), bark: geo(t.bark), barkMid: geo(t.barkMid) };
   for (const k of ['oldA', 'oldB']) if (OAKS.sp[k]) { // (the hanging moss is on square cards: each drawn in to a tongue)
@@ -9063,7 +9066,7 @@ function grassLawns() {
 // the player's model: its blades as rows of numbers (strip of the picture; how far out and how high at five points; half widths), its pictures
 const TGR = { B: null, per: 0, n: 0, tex: null, gnd: null };
 function tallGrass() {
-  if (TGR.B) return TGR; const A = ASSET_TALLGRASS, s = atob(A.blades), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); TGR.B = new Int16Array(b.buffer); TGR.per = A.per; TGR.n = A.n; A.blades = '';
+  if (TGR.B) return TGR; const A = ASSET_TALLGRASS, b = SIB.take(A.blades); TGR.B = new Int16Array(b.buffer); TGR.per = A.per; TGR.n = A.n;
   // sixteen leaves, each a layer of its own (64 x 512, tip first), so that none bleeds into the next far off; alpha: the ribs, from the picture of its relief
   const W = 64, H = 512, D = new Uint8Array(W * H * 16 * 4); for (let i = 0; i < D.length; i += 4) { D[i] = 118; D[i + 1] = 138; D[i + 2] = 66; D[i + 3] = 128; }
   const t = TGR.tex = new THREE.DataArrayTexture(D, W, H, 16); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
@@ -9287,7 +9290,7 @@ ${ASPH_STREET}`).replace('#include <map_fragment>', `
 // white coat, black, white, orange of the sign, the orange light strips, the poles' light tubes; plain dark and plain steel (seen from far). c: colour, r: roughness, g: its own light
 const RKINDS = [{ c: [.80, .81, .82], r: .30 }, { c: [.012, .013, .016], r: .22 }, { c: [.82, .83, .84], r: .28, g: [.35, .3325, .315] }, { c: [.95, .16, .01], r: .28, g: [.35, .0455, 0] }, { c: [.60, .10, .01], r: .40, g: [1.7, .221, 0] }, { c: [.90, .90, .88], r: .30, g: [2.6, 2.5, 2.29] }, { c: [.024, .025, .028], r: .5 }, { c: [.42, .43, .44], r: .42 }];
 async function loadRaceKit() {
-  const S = RSTAND; if (S.kit || !S.on) return; const A = ASSET_RACEEVENT, s = atob(A.bin), zb = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) zb[i] = s.charCodeAt(i); A.bin = '';
+  const S = RSTAND; if (S.kit || !S.on) return; const A = ASSET_RACEEVENT, zb = await SIB.read(A.bin);
   const buf = await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
   const T = {}; await Promise.all(Object.keys(A.tex).map(async k => { const im = new Image(); im.src = A.tex[k]; await im.decode(); A.tex[k] = ''; const t = T[k] = new THREE.Texture(im); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = k === 'print' || k === 'flag' ? 16 : 6; if (!/_n$|_orm$/.test(k)) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; }));
   const U = S.U, metal = k => new THREE.MeshStandardMaterial({ map: T[k + '_c'], normalMap: T[k + '_n'], roughnessMap: T[k + '_orm'], metalnessMap: T[k + '_orm'], roughness: 1, metalness: 1 });
@@ -10299,13 +10302,12 @@ async function loadCarAssets() {
     if (!A || ASSET_GEO[id]) continue;
     if (PHONE && CARS.some(c => c.model === id) && !PH.cars.includes(id) && CAR_BY_ID[SAVE.car].model !== id) continue; // (the phone: the others when they are looked at, 14h_phone.js)
     if (!DESERT && DESERT_ONLY.includes(id) && !(id === 'seller' && METRO.on)) continue; // (the desert's cars and people: not unpacked on the island)
-    await unpackCar(id, A);
+    await unpackCar(id, A); await rest(60);
   }
 }
 async function unpackCar(id, A) {
-    let zb = A.zb; if (!zb) { const s = atob(A.bin); zb = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) zb[i] = s.charCodeAt(i); if (PHONE && CAR_BY_ID && !TRAFFIC_CARS.some(c => c.model === id)) A.zb = zb; }
+    const zb = await SIB.read(A.bin);
     const buf = await new Response(new Blob([zb]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
-    A.bin = ''; // (tens of MB of text for the big models)
     const parts = {}, shadow = {}, ps = 1 / A.info.pos, us = 1 / A.info.uv;
     for (const ch of A.chunks) {
       const n = ch.nv, n3 = n * 3, pos = new Float32Array(n3), N = ch.n !== undefined ? new (ch.hn ? Int16Array : Int8Array)(n3) : null;
@@ -14510,8 +14512,7 @@ const SFX_RECS = { crash: typeof SNDFX_CRASH !== 'undefined' ? SNDFX_CRASH : nul
 // matched to the player's recordings of two men. Spoken by tools/say.ps1 from tools/say.json, made theirs by tools/voice_make.html, packed with tools/pack_sfx_rec.py
 const VOICE_RECS = { seller: typeof SNDFX_SELLER !== 'undefined' ? SNDFX_SELLER : null, rider: typeof SNDFX_RIDER !== 'undefined' ? SNDFX_RIDER : null, guy: typeof SNDFX_GUY !== 'undefined' ? SNDFX_GUY : null, clerk: typeof SNDFX_CLERK !== 'undefined' ? SNDFX_CLERK : null };
 function sfxBuffers(C, R) {
-  const b = atob(R.pcm), u = new Uint8Array(b.length);
-  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  const u = SIB.take(R.pcm);
   const pcm = new Int16Array(u.buffer), ch = R.ch;
   R.pcm = ''; // (megabytes of text, no longer needed)
   return R.parts.map(([o, n]) => {
@@ -14521,7 +14522,7 @@ function sfxBuffers(C, R) {
   });
 }
 function recBank(R) {
-  const raw = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+  const raw = s => s ? SIB.get(s).buffer.slice(0) : new ArrayBuffer(0);
   const i16 = new Int16Array(raw(R.pcm)), pcm = new Float32Array(i16.length);
   for (let i = 0; i < i16.length; i++) pcm[i] = i16[i] / 32768;
   return { sr: R.sr, ppr: R.ppr, cyc: R.cyc, reg: R.reg, raw: !!R.raw, shifts: R.shifts || [], pcm, ep: new Float32Array(raw(R.ep)) };
@@ -15950,7 +15951,7 @@ function renderFrame(cam) {
 }
 function basePixelRatio() {
   const w = innerWidth, h = innerHeight;
-  if (PHONE) return Math.min(window.devicePixelRatio || 1, Math.sqrt(1.15e6 / (w * h))); // (a phone has more points than it can fill: about 1580 x 730 at most)
+  if (PHONE) return Math.min(window.devicePixelRatio || 1, Math.sqrt((SI_LIGHT ? SI_LIGHT > 1 ? .55e6 : .8e6 : 1.15e6) / (w * h))); // (a phone has more points than it can fill: about 1580 x 730 at most)
   return SAVE.res === 'auto' ? (window.devicePixelRatio || 1) : clamp(Math.min(+SAVE.res / w, +SAVE.res * 9 / 16 / h), .5, 4);
 }
 // a real camera's lens, last thing on the picture: the corners a little darker. (Film grain and colour fringing were
@@ -18106,13 +18107,13 @@ function tinyTick(cam) {
 // Made by tools/build.py --phone (never part of what the PC does: every function here is only called when PHONE is set). A phone's browser closes a page that takes much more than a
 // gigabyte, so: no picture on the graphics card larger than it needs to be, the copies the processor keeps are let go of once the card has them, the shapes of the world are stored
 // in half the room, the far land has fewer triangles, and only the cars in use are unpacked.
-const PH = { cap: 1024, last: null, cars: ['p1gtr', 'saqrgt', 'barqgt', 'bugatti'], want: null, terrain: [], at: new THREE.Vector3(1e9, 0, 0), warned: 0, slow: 0, steps: 0 }; // (cars: always unpacked, the rivals drive them)
+const PH = { cap: 1024, last: null, cars: ['p1gtr', 'saqrgt', 'barqgt', 'bugatti'], want: null, terrain: [], at: new THREE.Vector3(1e9, 0, 0), warned: 0, slow: 0, steps: 0 }; if (PHONE && SI_LIGHT) { PH.cap = 512; PH.cars = SI_LIGHT > 1 ? ['p1gtr'] : ['p1gtr', 'saqrgt']; } // (cars: always unpacked, the rivals drive them)
 function phoneSetup() { // straight after the renderer is made
   const d = Object.getOwnPropertyDescriptor(THREE.Texture.prototype, 'image'); // (three asks for the picture, then for the largest size allowed: so each can have a limit of its own)
   Object.defineProperty(THREE.Texture.prototype, 'image', { configurable: true, get() { PH.last = this; return d.get.call(this); }, set: d.set });
   Object.defineProperty(renderer.capabilities, 'maxTextureSize', { configurable: true, get: () => PH.last && PH.last.userData.max || PH.cap });
   const o = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (im, ...a) { if (im && im.phGone && PH.warned++ < 5) console.warn('a canvas that was let go of is drawn from', new Error().stack); return o.call(this, im, ...a); };
-  $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); saveGame(); setTimeout(() => location.reload(), 400); }); // (the phone took the graphics card away while the page was in the background)
+  $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); saveGame(); setTimeout(() => parent !== self && parent.SI_lost ? parent.SI_lost() : location.reload(), 400); }); // (the phone took the graphics card away while the page was in the background)
 }
 // can this graphics card draw into pictures of full numbers? (the sea's waves: some phones only into half ones)
 function phoneFloat() { const g = renderer.getContext(); if (!g.getExtension('EXT_color_buffer_float')) return false; const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, 4, 4, 0, g.RGBA, g.FLOAT, null); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); const ok = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE; g.deleteFramebuffer(f); g.deleteTexture(t); renderer.resetState(); return ok; }
@@ -18523,8 +18524,10 @@ for (const [id, k] of [['tl', 'l'], ['tr', 'r'], ['tg', 'g'], ['tb', 'b'], ['th'
 $('tp').addEventListener('click', openPause);
 
 // ----- boot -----
-async function progress(f, msg) { $('lbar').firstElementChild.style.width = Math.round(f * 100) + '%'; if (msg) $('lmsg').textContent = msg; if (PHONE) phoneStage(true); await sleep(0); }
+const rest = ms => PHONE ? new Promise(r => setTimeout(r, ms)) : null; let _stage = ''; // (14h_phone.js)
+async function progress(f, msg) { $('lbar').firstElementChild.style.width = Math.round(f * 100) + '%'; if (msg) $('lmsg').textContent = msg; if (PHONE) phoneStage(true); await sleep(0); if (msg && msg !== _stage) { _stage = msg; await rest(350); } }
 async function buildWorld() {
+  if (typeof ASSET_OAKS !== 'undefined') await SIB.ahead([ASSET_OAKS.bin, ASSET_TALLGRASS.blades]);
   if (DESERT) return buildDesertWorld(); // (the second world: 05h_desert.js)
   await progress(.03, lg('Preparing materials…', 'تجهيز الخامات…'));
   try { await document.fonts.load('700 120px "Reem Kufi"'); await document.fonts.load('700 120px Rajdhani'); } catch (e) { }
@@ -18555,13 +18558,14 @@ async function buildWorld() {
   try { await loadParkCars(); buildParkCars(scene); } catch (e) { console.warn('the parked cars not made', e); } // (05s_parkcars.js)
   try { buildShops(scene); } catch (e) { console.warn('shops not built', e); } // (05o_shops.js)
   try { await buildCrowd(scene); } catch (e) { console.warn('the people of the city not made', e); } // (05m_crowd.js)
-  await setupEvents(scene); if (PHONE) { phoneStage(); phoneCompact(); } FX.skids = new Skids(scene); FX.parts = new Particles(scene);
+  await rest(400); await setupEvents(scene); if (PHONE) { phoneStage(); phoneCompact(); } FX.skids = new Skids(scene); FX.parts = new Particles(scene);
   FX.flame = new Particles(scene, 400, [.3, 1.2]); FX.flame.mat.blending = THREE.AdditiveBlending; // boost flames: light adds up
   buildCrash(scene); buildRain(scene); // (the sparks: 10b_crash.js; the rain, its splashes and the tyres' spray: 04c_weather.js)
   setupHUD();
 }
 (async function boot() {
   try {
+    if (PHONE && SI_LIGHT) { SAVE.q = Math.min(SAVE.q, SI_LIGHT > 1 ? 0 : 1); SAVE.fb = 2; }
     initRenderer();
     await buildWorld();
     CLOCK.h = +SAVE.hour || 10; // (where the day had got to: 14b_time.js)
@@ -18570,13 +18574,14 @@ async function buildWorld() {
     spawnPlayer();
     setTraffic(true);
     applyQuality();
-    await progress(.96, lg('Preparing the colours…', 'تجهيز الألوان…')); await warmShaders(); try { await raceWarm(); } catch (e) { console.warn('the rivals not made ahead', e); } // (12_race.js)
+    await progress(.96, lg('Preparing the colours…', 'تجهيز الألوان…')); await warmShaders(); await rest(500); try { if (!SI_LIGHT) await raceWarm(); } catch (e) { console.warn('the rivals not made ahead', e); } // (12_race.js)
     if (CITYOBJ.ready) { await progress(.97, lg('Preparing the capital…', 'تجهيز العاصمة…')); await precompileCity(); }
     if (METRO.ready) precompileMetro();
     $('cred').textContent = fmtNum(SAVE.credits);
     initMissions(); drawMissionTracker();
     setVolume(SAVE.vol);
     await progress(1, lg('Ready!', 'جاهز!'));
+    await SIB.ahead([SFX_RECS.crash, ...Object.values(ENGINE_RECS)].filter(Boolean).flatMap(R => [R.pcm, R.ep])); // (the sounds, ready for the first touch)
     $('loading').classList.add('hide');
     showOverlay('menu');
     if (carRefund) { const el = $('mRefund'); el.textContent = lg('The old cars are gone, only your real ones are left. You got ' + fmtNum(carRefund) + ' credits back for the ones you owned.', 'شلنا السيارات القديمة وبقت سياراتك الحقيقية بس. رجعنا لك ' + fmtNum(carRefund) + ' رصيد عن اللي كنت تملكها.'); el.classList.remove('hide'); }
