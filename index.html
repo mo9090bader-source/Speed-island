@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 2;
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 3;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -68,6 +68,9 @@ async function keep(L, onPart) { // only what is not here yet comes down, so a b
 // the game reads its big files straight from what is kept here
 let MAP = null; window.SI_file = async p => { if (!MAP) { const L = await kept(); if (!L) return null; MAP = new Map(L.files.map(f => [f.p, keyOf(f)])); } const k = MAP.get(p); return k ? (await caches.open(STORE)).match(k) : null; };
 
+// and its pictures as addresses of the kept files themselves (through the service worker, Safari's engine left the leaves of the trees out)
+async function pictures() { const L = await kept(), C = await caches.open(STORE), o = {}; for (const f of L ? L.files : []) if (/^f\/.*\.(jpg|png)$/.test(f.p)) { const r = await C.match(keyOf(f)); if (r) o[f.p] = URL.createObjectURL(await r.blob()); } return o; }
+
 // ----- starts that broke off -----
 // A phone closes a page that takes too much memory, in the middle of anything. So each start is noted down with how far it came; one that broke off makes the next one lighter
 // (window.SI_LEVEL, read by game.html), and after four in a row the page stops trying by itself and says where it ended.
@@ -81,11 +84,11 @@ function stuck() {
 }
 
 // ----- start -----
-function play() {
+async function play() {
   if ((B.n || 0) >= 4) return stuck();
   window.SI_LEVEL = B.lv || 0; note({ on: 1, at: '0', bg: document.hidden ? 1 : 0 }); let ready = 0;
   asking = false; root.classList.remove('ask', 'busy'); lay();
-  wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; frame.src = 'game.html';
+  wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; try { window.SI_pics = await pictures(); } catch (e) { } frame.src = 'game.html';
   setInterval(() => { try { const d = frame.contentDocument; const m = d.getElementById('lmsg'); if (m && (d.getElementById('lbar').firstElementChild.style.width || /خطأ|wrong/.test(m.textContent))) { wait.remove(); }
     if (m) { const on = !d.getElementById('loading').classList.contains('hide'), at = on ? m.textContent.trim() : 'اللعب'; if (at !== B.at) note({ at }); if (!on) { if (!ready) ready = Date.now(); else if (B.n && !document.hidden && Date.now() - ready > 45000) note({ n: 0 }); } } } catch (e) { } }, 250);
 }
