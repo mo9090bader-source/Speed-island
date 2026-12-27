@@ -518,7 +518,7 @@ html[dir=ltr] #mdone b{letter-spacing:.02em}
 <script>globalThis.SI_PHONE = 1;</script>
 <script>Element.prototype.requestFullscreen = undefined;
 // SI_LIGHT: how much lighter to be (index.html counts the starts that broke off). SIB: raw files (f/): some are read ahead, for the places that cannot wait
-globalThis.SI_LIGHT = 0; try { SI_LIGHT = parent.SI_LEVEL | 0; } catch (e) { }
+globalThis.SI_LIGHT = 0; try { SI_LIGHT = parent.SI_LEVEL | 0; if (parent.SI_NT || SI_LIGHT) globalThis.SI_NOTOUR = 1; } catch (e) { }
 globalThis.SIB = { m: new Map(), async read(p) { const h = parent !== self && parent.SI_file ? await parent.SI_file(p).catch(() => null) : null; if (h) return new Uint8Array(await h.arrayBuffer()); for (let k = 0; ; k++) try { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); } catch (e) { if (k > 1) throw e; await new Promise(q => setTimeout(q, 300)); } }, async ahead(L) { for (const p of L) if (p && !this.m.has(p)) this.m.set(p, await this.read(p)); }, get(p) { const b = this.m.get(p); if (!b) throw new Error('not read yet: ' + p); return b; }, take(p) { const b = this.get(p); this.m.delete(p); return b; } };</script>
 <script src="d.js"></script><script>{ const P = parent !== self && parent.SI_pics; if (P) { const w = v => { for (const k in v) { const x = v[k]; if (typeof x === "string") { if (P[x]) v[k] = P[x]; } else if (x && typeof x === "object" && !(Array.isArray(x) && typeof x[0] === "number")) w(x); } }; for (const A of [ASSET_BARQGT, ASSET_BUGATTI, ASSET_CABINPAINT, ASSET_FERN, ASSET_FOREST, ASSET_GCLASS, ASSET_JEEP, ASSET_KOENIGSEGG, ASSET_MONSTERA, ASSET_OAKS, ASSET_P1GTR, ASSET_PINEWOOD, ASSET_RACEEVENT, ASSET_RAINCURTAIN, ASSET_SAQRGT, ASSET_SEL560, ASSET_SHAHEENGT, SNDREC_AGERA, SNDFX_CRASH, SNDREC_FERRARI, SNDREC_MCLAREN, ASSET_SUV4X4, ASSET_TALLGRASS, ASSET_TRANSPORTER, WORLD_CARDS]) w(A); } }</script><script type="module">
 import * as THREE from 'three';
@@ -8140,7 +8140,7 @@ function updateLake(cam) {
   const L = LAKE; if (!L.mesh) return; const U = L.U, d = Math.hypot(cam.position.x - L.x, cam.position.z - L.z), H = ENV.hemi, S = ENV.sun; U.uT.value = FOL_U.uTime.value % 4000; U.uRain.value = WX.rain || 0; U.uWind.value = WX.wind || .15; U.uSun.value.copy(ENV.sunDir); U.uSunC.value.copy(S.color).multiplyScalar(S.intensity * (ENV.night > .5 ? .2 : 1)); U.uAmb.value.copy(H.color).multiplyScalar(H.intensity); if (scene.fog) U.uSky.value.copy(TRACK.c0 || scene.fog.color);
   const show = d < 420; L.mesh.visible = show; if (!show) return; const k = smooth(230, 170, d); U.uK.value = L.has ? k : 0; if (k <= 0 || cam.position.y < L.h + .03) return;
   cam.updateMatrixWorld(); _lkF.setFromProjectionMatrix(_lkM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!_lkF.intersectsSphere(L.mesh.geometry.boundingSphere)) return;
-  const sz = renderer.getDrawingBufferSize(new THREE.Vector2()), sh = typeof sceneHeight === 'function' ? sceneHeight() : sz.y, h = Math.round(clamp(sh * .62, 200, 560)), w = Math.round(h * cam.aspect); if (L.rt.width !== w || L.rt.height !== h) L.rt.setSize(w, h);
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2()), sh = typeof sceneHeight === 'function' ? sceneHeight() : sz.y, h = Math.round(clamp(sh * .62, 200, 560)), w = Math.round(h * cam.aspect); if (L.rt.width !== w || L.rt.height !== h) if (!PHONE || L.rt.width < 9 || Math.abs(L.rt.width / L.rt.height - w / h) > .02) L.rt.setSize(w, h);
   const V = L.cam, y2 = 2 * L.h; V.position.set(cam.position.x, y2 - cam.position.y, cam.position.z); cam.getWorldDirection(_lkA); _lkB.set(0, 1, 0).applyQuaternion(cam.quaternion); V.up.set(_lkB.x, -_lkB.y, _lkB.z); V.lookAt(_lkC.set(V.position.x + _lkA.x, V.position.y - _lkA.y, V.position.z + _lkA.z)); V.near = cam.near; V.far = cam.far; V.updateMatrixWorld(); V.projectionMatrix.copy(cam.projectionMatrix); V.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
   U.uTM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(V.projectionMatrix).multiply(V.matrixWorldInverse);
   // nothing from under the water in it: the near plane laid along the surface
@@ -15794,7 +15794,7 @@ function raceMapDraw(g, scale, x0, z0, w) { const ev = RACE.ev; if (!ev || !ev.l
 // ---------- core: save, renderer, player, traffic, input, camera, loop ----------
 let SAVE = { v: 0, credits: 15000, owned: [STARTER_CAR], car: STARTER_CAR, looks: {}, res: '2560', q: 2, fps: 60, dyn: 1, up: 1, ut: 'taau', mb: 1, aa: 'msaa', tod: 'sunset', diff: 1, assist: 2, drift: 0, cam: 0, vol: .8, manual: false, rec: {}, rd: 10, rw: 1, br: 100, hour: 10, gfx: 1, fb: 0, crash: 2, fly: 0, finv: 0, wx: 'auto' }; // (fly: the plane's controls, 0 easy / 1 pro; finv: its stick inverted; wx: the weather, 04c_weather.js)
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) SAVE = Object.assign(SAVE, s); } catch (e) { }
-if (PHONE && !SAVE.phone) Object.assign(SAVE, { phone: 1, v: 7, q: 2, res: 'auto', aa: 'fxaa', dyn: 1, up: 0, fps: 60, rd: 5, mb: 0, tod: 'cycle', hour: 10, crash: 1, fb: 1 }); // (the first time on a phone)
+if (PHONE && !SAVE.phone) Object.assign(SAVE, { phone: 1, v: 7, q: 2, res: 'auto', aa: 'fxaa', dyn: 1, up: 0, fps: 60, rd: 7, mb: 0, tod: 'cycle', hour: 10, crash: 1, fb: 1 }); if (PHONE && SAVE.phone < 2) { Object.assign(SAVE, { phone: 2, q: 2, fb: 1, rd: Math.max(SAVE.rd || 0, 7), phL: 0 }); } // (the first time on a phone; and once after the picture was made better)
 function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { } }
 // cars that are no longer in the game (07_cars.js REMOVED_CARS): each one owned is paid back at its price, with the upgrades
 // bought for it, once. carRefund is shown to the player when the menu first opens (15_ui.js)
@@ -15930,7 +15930,7 @@ function initRenderer() {
     if (PHONE) AA.rt.depthTexture = new THREE.DepthTexture(4, 4); /* (the rain behind a house or in front of the bonnet needs it) */ AA.rt.isXRRenderTarget = true; // makes three.js tone-map + encode exactly as when drawing to the screen
     AA.mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(FXAAShader.uniforms), vertexShader: FXAAShader.vertexShader, fragmentShader: FXAAShader.fragmentShader, depthTest: false, depthWrite: false });
     AA.mat.uniforms.tDiffuse.value = AA.rt.texture;
-    if (PHONE) phoneCabLight(AA.mat); // (14h_phone.js)
+    if (PHONE) phoneCabLight(AA.mat), phoneLook(AA.mat); // (14h_phone.js)
     AA.quad = new FullScreenQuad(AA.mat);
   }
 }
@@ -15951,7 +15951,7 @@ function renderFrame(cam) {
 }
 function basePixelRatio() {
   const w = innerWidth, h = innerHeight;
-  if (PHONE) return Math.min(window.devicePixelRatio || 1, Math.sqrt((SI_LIGHT ? SI_LIGHT > 1 ? .55e6 : .8e6 : 1.15e6) / (w * h))); // (a phone has more points than it can fill: about 1580 x 730 at most)
+  if (PHONE) return Math.min(window.devicePixelRatio || 1, Math.sqrt((SI_LIGHT ? SI_LIGHT > 1 ? .55e6 : .8e6 : 1.9e6) / (w * h))); // (a phone has more points than it can fill: about 1580 x 730 at most)
   return SAVE.res === 'auto' ? (window.devicePixelRatio || 1) : clamp(Math.min(+SAVE.res / w, +SAVE.res * 9 / 16 / h), .5, 4);
 }
 // a real camera's lens, last thing on the picture: the corners a little darker. (Film grain and colour fringing were
@@ -16269,6 +16269,7 @@ function dynAim() {
   if (aim !== DYN.aim) { DYN.aim = aim; DYN.good = 0; } return aim;
 }
 function dynamicResolution(raw) {
+  if (PHONE) return phoneRes(raw);
   if (!SAVE.dyn) return;
   if (DYN.ext) gpuTimerPoll();
   if (raw > .25) { DYN.t = DYN.n = 0; return; } // a hitch (menu, tab switch): ignore
@@ -16936,7 +16937,7 @@ function paceRun() {
 function paceMark() { const gl = renderer.getContext(); if (!gl.fenceSync) { PACE.done.push(performance.now()); return; } const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; gl.flush(); PACE.wait.push(s); PACE.last = performance.now(); if (PACE.wait.length > 12) gl.deleteSync(PACE.wait.shift()); }
 function paceCount() {
   const now = performance.now(), D = PACE.done; if (PACE.wait.length) { const gl = renderer.getContext(); while (PACE.wait.length && gl.getSyncParameter(PACE.wait[0], gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(PACE.wait.shift()); D.push(now); } }
-  if (PACE.wait.length && now - PACE.last > 1500) { const gl = renderer.getContext(); for (const s of PACE.wait.splice(0)) gl.deleteSync(s); } // (never held up by a fence that does not come)
+  if (PACE.wait.length && now - PACE.last > (PHONE ? 120 : 1500)) { const gl = renderer.getContext(); for (const s of PACE.wait.splice(0)) gl.deleteSync(s); } // (never held up by a fence that does not come)
   if (now - PACE.at < 500) return; PACE.at = now; while (D.length && now - D[0] > 1050) D.shift(); const n = D.length; PACE.fps = n > 1 ? (n - 1) / (D[n - 1] - D[0]) * 1000 : n; if (n > 1 && now - D[n - 1] > 250) PACE.fps = n / (now - D[0]) * 1000; $('fpsv').textContent = Math.round(PACE.fps) + ' FPS';
 }
 function tick(now) { // one frame of the game (also callable by hand for testing when the page is not being drawn)
@@ -18079,7 +18080,7 @@ const FBOOST = [
   { px: 1, near: 1, city: 1, crowd: 1, park: 1, probe: 1, mir: 3, grass: 1, grassR: 1, lite: 0, up: 0 },
   { px: 2.5, near: .75, city: .75, crowd: .8, park: .85, probe: 2, mir: 4, grass: .85, grassR: .8, lite: 1, up: 0 },
   { px: 4, near: .65, city: .55, crowd: .6, park: .7, probe: 3, mir: 6, grass: .6, grassR: .6, lite: 1, up: 3 }];
-if (PHONE) FBOOST.splice(0, 3, { ...FBOOST[1], mir: 6, probe: 3 }, { px: 4, near: .75, city: .6, crowd: .6, park: .7, probe: 4, mir: 8, grass: .7, grassR: .85, lite: 1, up: 0 }, { px: 6, near: .55, city: .4, crowd: .4, park: .5, probe: 6, mir: 12, grass: .55, grassR: .6, lite: 1, up: 0 }); // (14h_phone.js)
+if (PHONE) FBOOST.splice(0, 3, { ...FBOOST[1], mir: 6, probe: 3 }, { px: 3, near: .9, city: .75, crowd: .7, park: .8, probe: 3, mir: 6, grass: .9, grassR: 1, lite: 1, up: 0 }, { px: 6, near: .55, city: .4, crowd: .4, park: .5, probe: 6, mir: 12, grass: .55, grassR: .6, lite: 1, up: 0 }); // (14h_phone.js)
 const fboost = () => FBOOST[SAVE.fb | 0] || FBOOST[0];
 const upNow = () => fboost().up && SAVE.q >= 3 ? fboost().up : SAVE.up | 0; // (the upscaling in use: the player's own choice, or the boost's)
 function applyBoost() { // (after a change in the settings)
@@ -18124,7 +18125,41 @@ function phoneCabLight(m) {
   if (cab > 0.0) { float d = texture2D(tDep, vUv).x, z = nf.x * nf.y / (nf.y - d * (nf.y - nf.x)); vec3 l = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)); l *= 1.0 + cab * (1.0 - smoothstep(1.05, 1.45, z)) / (1.0 + 9.0 * dot(l, vec3(0.3, 0.6, 0.1))); gl_FragColor.rgb = pow(min(l, vec3(1.0)), vec3(1.0 / 2.2)); }
 ` + s.slice(i);
 }
+// the last pass over the picture: sharper where it is soft, deeper colours, the corners a little darker
+function phoneLook(m) {
+  const s = m.fragmentShader, i = s.lastIndexOf('}');
+  m.fragmentShader = s.slice(0, i) + `
+  { vec2 px = resolution; vec3 e = gl_FragColor.rgb, b = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb, h = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, d = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb, f = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb;
+    vec3 mn = min(e, min(min(b, d), min(f, h))), mx = max(e, max(max(b, d), max(f, h))), a = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0)), w = -a * 0.10, c = clamp((e + (b + d + f + h) * w) / (1.0 + 4.0 * w), 0.0, 1.0);
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.13); c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.22); vec2 q = vUv - 0.5; c *= 1.0 - 0.16 * smoothstep(0.30, 0.90, length(q * vec2(1.25, 1.0))); gl_FragColor.rgb = clamp(c, 0.0, 1.0); }
+` + s.slice(i);
+}
 function phoneCabTick(m, cam) { m.uniforms.cab.value = CABLIFT.value = ckOn && cam === camera && player && player.model.cockpit.asset ? lerp(9, 14, ENV.night) : 0; m.uniforms.nf.value.set(cam.near, cam.far); }
+// the resolution on a phone: four steps, a change at most every few seconds, up again only twice: only the one picture the world is drawn into changes its size, the screen's own stays
+const PH_RES = [1, .86, .74, .64];
+function phoneSize() { const w = innerWidth, h = innerHeight, pr = basePixelRatio() * drawScale(), iw = Math.max(1, Math.floor(w * pr)), ih = Math.max(1, Math.floor(h * pr)); if (AA.rt && (AA.rt.width !== iw || AA.rt.height !== ih)) { AA.rt.setSize(iw, ih); AA.mat.uniforms.resolution.value.set(1 / iw, 1 / ih); } }
+function phoneRes(raw) {
+  if (PH.tour) return; if (!PH.res) { PH.res = { i: clamp(SAVE.phL | 0, 0, 3), t: 0, n: 0, w: 0, good: 0, ups: 0, was: 0, lock: false }; STATE.dyn = PH_RES[PH.res.i]; phoneSize(); }
+  const R = PH.res; if (raw > .25) { R.t = R.n = 0; return; } if ((R.w -= raw) > 0) return; R.t += raw; R.n++; if (R.t < 3) return; const f = R.n / R.t; R.t = R.n = 0;
+  const to = i => { R.i = i; STATE.dyn = PH_RES[i]; phoneSize(); R.w = 2; R.good = 0; if (SAVE.phL !== i) { SAVE.phL = i; saveGame(); } };
+  if (R.was) { const w = R.was; R.was = 0; if (f < w * 1.07 && R.i > 0) { R.lock = true; to(R.i - 1); return; } } // (smaller did not make it faster: it is not the number of points. Back, and left alone)
+  if (R.lock) return;
+  if (f < 38 && R.i < 3) { R.was = f; to(R.i + 1); } else if (f > 56 && R.i > 0 && R.ups < 2) { if (++R.good >= 8) { R.ups++; to(R.i - 1); } } else R.good = 0;
+}
+// once round the island behind the loading screen, by day, by night and in the rain: each thing is drawn for the first time here, where nobody waits for it, and not at full speed on the road
+async function phoneTour() {
+  const keep = JSON.stringify(SAVE), at = [player.pos.x, player.pos.z, player.psi], hour = CLOCK.h, was = STATE.overlay, L = []; PH.tour = true; STATE.started = true; STATE.overlay = null; $('hud').classList.remove('hide'); resizeHUD();
+  for (const r of ROADS) for (const k of r.n > 900 ? [.04, .2, .36, .52, .68, .84] : [.1, .5, .9]) L.push([r, k]);
+  const see = (r, k, back) => { const o = r.at(r.len * k, {}), ln = r.laneAt ? 2.6 : 0, b = back ? Math.PI : 0; player.place(o.x - o.tz * ln, o.z + o.tx * ln, Math.atan2(-o.tx, -o.tz) + b); camSnap = true; tick(performance.now()); };
+  try {
+    for (let i = 0; i < L.length; i++) { see(L[i][0], L[i][1]); if (L[i][0].kind === 'track') see(L[i][0], L[i][1], true); $('lbar').firstElementChild.style.width = 99 + '%'; await sleep(0); }
+    if (LAKE.mesh) for (const a of [0, 2.1, 4.2]) { const x = LAKE.x + Math.sin(a) * 120, z = LAKE.z + Math.cos(a) * 120; player.place(x, z, a); camSnap = true; tick(performance.now()); await sleep(0); }
+    for (const h of [0, 18.6]) { CLOCK.h = h; for (let i = 0; i < L.length; i += 5) { see(L[i][0], L[i][1]); await sleep(0); } }
+    CLOCK.h = hour; setWeather('rain', true); for (let i = 0; i < L.length; i += 9) { see(L[i][0], L[i][1]); await sleep(0); }
+  } finally {
+    for (const k in SAVE) delete SAVE[k]; Object.assign(SAVE, JSON.parse(keep)); setWeather(SAVE.wx || 'auto', true); CLOCK.h = hour; player.place(...at); camSnap = true; RW.buf.length = 0; tick(performance.now()); STATE.started = false; STATE.overlay = was; $('hud').classList.add('hide'); PH.tour = false; PH.slow = 0; saveGame();
+  }
+}
 function phoneMats(root, f) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) { const t = m[k]; if (t && t.isTexture) f(t, m); } if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k].value; if (t && t.isTexture) f(t, m); } } }); }
 // after each part of the world: its pictures go to the graphics card now, and the canvases they were drawn on are let go of (big: only the big ones, the small may still be drawn from)
 function phoneStage(big) {
@@ -18163,7 +18198,7 @@ function phoneTick(dt, cam, playing) {
   const p = cam.position; if ((p.x - PH.at.x) ** 2 + (p.z - PH.at.z) ** 2 > 400) { PH.at.copy(p); for (const m of PH.terrain) { const b = m.geometry.boundingBox, d = Math.hypot(Math.max(b.min.x - p.x, 0, p.x - b.max.x), Math.max(b.min.z - p.z, 0, p.z - b.max.z)), l = d < 160 ? 0 : d < 520 ? 1 : d < 1100 ? 2 : 3; if (l !== m.userData.lv) { m.userData.lv = l; m.geometry.setIndex(PH.lv[l]); } } }
   // a phone that cannot keep up at the lowest resolution gets a lighter picture by itself: twice at most
   if (!playing || dt > .049 && PACE.fps > 24) { PH.slow = Math.max(0, PH.slow - dt); return; } if (PACE.fps < 22 && STATE.dyn <= dynFloor() + .01) PH.slow += dt; else PH.slow = Math.max(0, PH.slow - dt * 2);
-  if (PH.slow > 9 && PH.steps < 2) { PH.slow = 0; PH.steps++; if (SAVE.q > 1) { SAVE.q = 1; applyQuality(); } else if ((SAVE.fb | 0) < 2) { SAVE.fb = 2; applyBoost(); } saveGame(); toast(lg('The picture is a little lighter now, so that it runs smoothly', 'خففت الصورة شوي عشان تمشي اللعبة بسلاسة')); }
+  if (PH.slow > 9 && PH.steps < 2) { PH.slow = 0; PH.steps++; if ((SAVE.fb | 0) < 2) { SAVE.fb = 2; applyBoost(); PH.res = null; } saveGame(); toast(lg('The picture is a little lighter now, so that it runs smoothly', 'خففت الصورة شوي عشان تمشي اللعبة بسلاسة')); }
 }
 // a car's small parts throw no shadow of their own: 250 of them were drawn again for it
 function phoneCarMade(M) { M.root.traverse(o => { if (!o.isMesh || !o.castShadow || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < .55) o.castShadow = false; }); phoneMats(M.root, (t, m) => { if (m.clearcoat && t === m.map) t.userData.max = 2048; }); }
@@ -18536,7 +18571,7 @@ async function buildWorld() {
   try { await document.fonts.load('700 120px "Reem Kufi"'); await document.fonts.load('700 120px Rajdhani'); } catch (e) { }
   const T = { grass: texLawn(), dirt: texGround('dirt'), rock: texGround('rock'), sand: texGround('sand'), macro: texMacro(), detN: texDetailNormal() };
   await progress(.12, lg('Laying the roads…', 'رسم الطرق…'));
-  const RT = texRoad();
+  const RT = texRoad(); if (PHONE && !SI_LIGHT) for (const k of ['map', 'normal']) if (RT[k] && RT[k].isTexture) RT[k].userData.max = 2048; // (the road is what one looks at most)
   await progress(.2, lg('Planning the island…', 'تخطيط الجزيرة…'));
   await buildTerrain(progress);
   try { await loadCityGround(); } catch (e) { console.warn('city ground map not loaded', e); CITY.R = null; }
@@ -18584,6 +18619,7 @@ async function buildWorld() {
     initMissions(); drawMissionTracker();
     setVolume(SAVE.vol);
     await progress(1, lg('Ready!', 'جاهز!'));
+    if (PHONE && !globalThis.SI_NOTOUR) try { await progress(.99, lg('Driving round the island once…', 'جولة تجهيز على الجزيرة…')); await phoneTour(); } catch (e) { console.warn('the tour broke off', e); }
     await SIB.ahead([SFX_RECS.crash, ...Object.values(ENGINE_RECS)].filter(Boolean).flatMap(R => [R.pcm, R.ep])); // (the sounds, ready for the first touch)
     $('loading').classList.add('hide');
     showOverlay('menu');

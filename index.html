@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 3;
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 4;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -75,7 +75,8 @@ async function pictures() { const L = await kept(), C = await caches.open(STORE)
 // A phone closes a page that takes too much memory, in the middle of anything. So each start is noted down with how far it came; one that broke off makes the next one lighter
 // (window.SI_LEVEL, read by game.html), and after four in a row the page stops trying by itself and says where it ended.
 const BOOT = 'si-boot', noted = () => { try { return JSON.parse(localStorage.getItem(BOOT)) || {}; } catch (e) { return {}; } }; let B = noted(); const note = o => { Object.assign(B, o); try { localStorage.setItem(BOOT, JSON.stringify(B)); } catch (e) { } };
-if (B.on) { if (!B.bg) note({ n: (B.n || 0) + 1, lv: Math.min(2, (B.lv || 0) + 1), last: B.at }); note({ on: 0 }); }
+if (B.v !== VERSION) note({ v: VERSION, on: 0, n: 0, lv: 0, nt: 0 }); // (a new version starts at its best again)
+if (B.on) { if (!B.bg) { const tour = /جولة/.test(B.at || '') && !B.nt; note({ n: (B.n || 0) + 1, lv: tour ? B.lv || 0 : Math.min(2, (B.lv || 0) + 1), nt: tour ? 1 : B.nt, last: B.at }); } note({ on: 0 }); }
 document.addEventListener('visibilitychange', () => note({ bg: document.hidden ? 1 : 0 })); addEventListener('pagehide', () => note({ bg: 1 }));
 window.SI_lost = () => { if (document.hidden) { document.addEventListener('visibilitychange', () => location.reload(), { once: true }); return; } note({ at: (B.at || '') + ' (GPU)', bg: 0 }); location.reload(); }; // (the phone took the graphics card away)
 function stuck() {
@@ -86,7 +87,7 @@ function stuck() {
 // ----- start -----
 async function play() {
   if ((B.n || 0) >= 4) return stuck();
-  window.SI_LEVEL = B.lv || 0; note({ on: 1, at: '0', bg: document.hidden ? 1 : 0 }); let ready = 0;
+  window.SI_LEVEL = B.lv || 0; window.SI_NT = B.nt || 0; note({ on: 1, at: '0', bg: document.hidden ? 1 : 0 }); let ready = 0;
   asking = false; root.classList.remove('ask', 'busy'); lay();
   wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; try { window.SI_pics = await pictures(); } catch (e) { } frame.src = 'game.html';
   setInterval(() => { try { const d = frame.contentDocument; const m = d.getElementById('lmsg'); if (m && (d.getElementById('lbar').firstElementChild.style.width || /خطأ|wrong/.test(m.textContent))) { wait.remove(); }
