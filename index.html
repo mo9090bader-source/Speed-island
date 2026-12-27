@@ -69,7 +69,7 @@ async function keep(L, onPart) { // only what is not here yet comes down, so a b
 function play() {
   asking = false; root.classList.remove('ask', 'busy'); lay();
   wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; frame.src = 'game.html';
-  const poll = setInterval(() => { try { const d = frame.contentDocument; if (d.getElementById('lmsg') && d.getElementById('lbar').firstElementChild.style.width) { clearInterval(poll); wait.remove(); } } catch (e) { } }, 200);
+  const poll = setInterval(() => { try { const d = frame.contentDocument; const m = d.getElementById('lmsg'); if (m && (d.getElementById('lbar').firstElementChild.style.width || /خطأ|wrong/.test(m.textContent))) { clearInterval(poll); wait.remove(); } } catch (e) { } }, 200);
 }
 async function install() {
   const old = await kept(); let L = null; try { L = await listed(old ? 2500 : 20000); } catch (e) { }
