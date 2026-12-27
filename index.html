@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>جزيرة السرعة</title>
 <link rel="manifest" href="app.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="p1-180.png">
+<link rel="icon" type="image/png" href="p1-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="جزيرة السرعة">
@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 4;
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 5;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -48,7 +48,7 @@ function lay() {
 addEventListener('resize', lay); addEventListener('orientationchange', () => setTimeout(lay, 300)); frame.addEventListener('load', () => { lay(); frame.contentWindow.focus(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-const ICON = '<img src="icon-192.png" width="104" height="104" alt="">';
+const ICON = '<img src="p1-192.png" width="104" height="104" alt="">';
 const say = (t, small) => { $('pct').textContent = t; $('note').textContent = small || ''; }, bar = f => { wait.querySelector('u').style.width = Math.round(f * 100) + '%'; };
 function words(html, busy) { asking = true; root.classList.add('ask'); root.classList.toggle('busy', !!busy); wait.innerHTML = ICON + '<b>جزيرة السرعة</b>' + html; lay(); }
 
@@ -84,6 +84,25 @@ function stuck() {
   say('اللعبة تقفل قبل ما تفتح', 'صوّر هذي الشاشة وأرسلها: ' + (B.last || '؟') + ' · ' + B.n + ' · iOS ' + v.replace(/_/g, '.') + ' · ' + screen.width + '×' + screen.height + ' · v' + VERSION); $('play').onclick = () => { note({ n: 0 }); play(); };
 }
 
+// ----- a new icon without losing the game -----
+// An iPhone keeps the icon it was added with, and what was won belongs to that icon. So the old one offers the save as a text to copy, and a new one, before its first game, a place to paste it.
+const SAVED = 'speed-island-v1', MOVED = 'si-icon', ICON_NO = '2', got = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+const pack = t => 'SI1:' + btoa(unescape(encodeURIComponent(t))), unpack = t => { const m = /SI1:([A-Za-z0-9+/=\s]+)/.exec(t || ''); if (!m) return null; try { const j = decodeURIComponent(escape(atob(m[1].replace(/\s/g, '')))), o = JSON.parse(j); return o && typeof o === 'object' && !Array.isArray(o) && 'v' in o ? j : null; } catch (e) { return null; } };
+function moving(go) { // true: a page of words is up, the game waits for a button
+  if (!APP || got(MOVED) === ICON_NO) return false; const save = got(SAVED), done = () => { put(MOVED, ICON_NO); go(); };
+  if (save) {
+    words('<span id="pct">فيه أيقونة جديدة للعبة!</span><small id="note">انسخ رصيدك، وبعدها أضف اللعبة من سفاري مرة ثانية والصقه فيها. لا تحذف هذي الأيقونة لين تتأكد إن رصيدك انتقل.</small><button id="play">انسخ رصيدي</button><button id="skip">العب الحين</button>');
+    $('play').onclick = async () => { const t = pack(save); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) { } a.remove(); } say(ok ? 'انتسخ رصيدك ✓' : 'ما قدرت أنسخه، جرّب مرة ثانية', ok ? 'الحين افتح سفاري، وأضف اللعبة، وافتح الأيقونة الجديدة، واضغط «الصق رصيدي»' : ''); if (ok) $('play').textContent = 'انسخه مرة ثانية'; };
+    $('skip').onclick = go; // (asked again the next time, until it was copied into a new icon or this one is gone)
+  } else {
+    words('<span id="pct">عندك رصيد في الأيقونة القديمة؟</span><small id="note">إذا نسخته منها، اضغط «الصق رصيدي» ثم «لصق»</small><button id="play">الصق رصيدي</button><button id="skip">ابدأ من جديد</button>');
+    const take = t => { const j = unpack(t); if (!j) return false; put(SAVED, j); say('انتقل رصيدك ✓', ''); setTimeout(done, 700); return true; };
+    $('play').onclick = async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { } if (take(t)) return; say('ما لقيت رصيد منسوخ', 'افتح الأيقونة القديمة واضغط «انسخ رصيدي»، وارجع هنا. أو الصقه في الخانة:'); if (!$('box')) { const b = document.createElement('input'); b.id = 'box'; b.style.cssText = 'width:270px;height:44px;border-radius:12px;border:0;padding:0 12px;font-size:16px'; b.oninput = () => take(b.value); $('note').after(b); } };
+    $('skip').onclick = done;
+  }
+  return true;
+}
+
 // ----- start -----
 async function play() {
   if ((B.n || 0) >= 4) return stuck();
@@ -95,7 +114,7 @@ async function play() {
 }
 async function install() {
   const old = await kept(); let L = null; try { L = await listed(old ? 2500 : 20000); } catch (e) { }
-  if (old && (!L || L.v === old.v)) return play();
+  if (old && (!L || L.v === old.v)) return moving(play) || play();
   words('<i><u></u></i><span id="pct"></span><small id="note"></small>', true);
   try {
     if (!('serviceWorker' in navigator) || !window.caches) throw new Error('no service worker');
