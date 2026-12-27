@@ -36,7 +36,7 @@ iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background
 <div id="wait"></div>
 </div>
 <script>
-const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 7;
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island', VERSION = 8;
 const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
 let asking = true; // (asking: a page of words, not laid on its side)
 function lay() {
@@ -76,7 +76,9 @@ async function pictures() { const L = await kept(), C = await caches.open(STORE)
 // (window.SI_LEVEL, read by game.html), and after four in a row the page stops trying by itself and says where it ended.
 const BOOT = 'si-boot', noted = () => { try { return JSON.parse(localStorage.getItem(BOOT)) || {}; } catch (e) { return {}; } }; let B = noted(); const note = o => { Object.assign(B, o); try { localStorage.setItem(BOOT, JSON.stringify(B)); } catch (e) { } };
 if (B.v !== VERSION) note({ v: VERSION, on: 0, n: 0, lv: 0, nt: 0 }); // (a new version starts at its best again)
-if (B.on) { if (!B.bg) { const tour = /جولة/.test(B.at || '') && !B.nt; note({ n: (B.n || 0) + 1, lv: tour ? B.lv || 0 : Math.min(2, (B.lv || 0) + 1), nt: tour ? 1 : B.nt, last: B.at }); } note({ on: 0 }); }
+// (a resolution picked by hand goes back to automatic first, before anything else is made lighter)
+const eased = () => { try { const k = 'speed-island-v1', s = JSON.parse(localStorage.getItem(k)); if (!s || !s.phone || !s.res || s.res === 'auto') return false; s.res = 'auto'; s.resBack = 1; localStorage.setItem(k, JSON.stringify(s)); return true; } catch (e) { return false; } };
+if (B.on) { if (!B.bg && eased()) note({ n: (B.n || 0) + 1, last: B.at }); else if (!B.bg) { const tour = /جولة/.test(B.at || '') && !B.nt; note({ n: (B.n || 0) + 1, lv: tour ? B.lv || 0 : Math.min(2, (B.lv || 0) + 1), nt: tour ? 1 : B.nt, last: B.at }); } note({ on: 0 }); }
 document.addEventListener('visibilitychange', () => note({ bg: document.hidden ? 1 : 0 })); addEventListener('pagehide', () => note({ bg: 1 }));
 window.SI_lost = () => { if (document.hidden) { document.addEventListener('visibilitychange', () => location.reload(), { once: true }); return; } note({ at: (B.at || '') + ' (GPU)', bg: 0 }); location.reload(); }; // (the phone took the graphics card away)
 function stuck() {

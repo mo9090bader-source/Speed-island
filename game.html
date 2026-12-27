@@ -417,7 +417,7 @@ html[dir=ltr] #mdone b{letter-spacing:.02em}
   <div class="set"><label data-ar="DLSS · رفع الدقة">DLSS · Upscale</label><div class="seg" id="sUp"><button data-v="0" data-ar="إيقاف">Off</button><button data-v="4" data-ar="أصلية">Native</button><button data-v="1" data-ar="جودة">Quality</button><button data-v="2" data-ar="متوازن">Balanced</button><button data-v="3" data-ar="أداء">Performance</button></div><div class="hint" data-ar="يزيد الفريمات: اللعبة تنرسم بدقة أقل، وترتفع لدقة شاشتك من تفاصيل عدة فريمات، والإضاءة والظلال والتفاصيل تبقى كاملة مثل ما هي. أصلية: أوضح شي وأثقل. جودة: أقرب شي للأصل. متوازن: فريمات أكثر. أداء: أكثر فريمات. (هذا DLSS حق اللعبة نفسها وبنفس الفكرة، لأن حق NVIDIA ما يشتغل في ألعاب المتصفح. يشتغل مع جودة الرسوم الفائقة)">More frames: the game is drawn at a lower resolution and rebuilt at your screen's from the detail of several frames; the light, shadows and detail all stay. Native: the clearest and the heaviest. Quality: closest to the original. Balanced: more frames. Performance: the most. (This is the game's own, made on the same idea: NVIDIA's DLSS does not run in browser games. With Ultra quality)</div><div class="hint" id="sUpHint"></div></div>
   <div class="set"><label data-ar="طريقة الـ DLSS">DLSS method</label><div class="seg" id="sUt"><button data-v="taau" data-ar="زمني (أوضح)">Temporal (sharper)</button><button data-v="fsr" data-ar="FSR 1">FSR 1</button></div><div class="hint" data-ar="الزمني مثل FSR 2 و DLSS: كل فريم يترسم بإزاحة صغيرة مختلفة، ويجمع التفاصيل من عدة فريمات، فتطلع الصورة أوضح وقريبة من الدقة الكاملة، والحواف ناعمة بدون MSAA. FSR 1 يكبّر كل فريم لحاله.">Temporal works like FSR 2 and DLSS: each frame is drawn shifted by a different tiny amount and the detail of several frames is gathered, so the picture is sharper and close to full resolution, with smooth edges and no MSAA needed. FSR 1 enlarges each frame on its own.</div></div>
   <div class="set"><label data-ar="اللغة">Language</label><div class="seg" id="sLang"><button data-v="en">English</button><button data-v="ar">العربية</button></div></div>
-  <div class="set"><label data-ar="دقة العرض">Resolution</label><div class="seg" id="sRes"><button data-v="auto" data-ar="تلقائي">Auto</button><button data-v="1920">1080p</button><button data-v="2560">2K</button><button data-v="3840">4K</button></div><div class="hint" id="sResHint"></div></div>
+  <div class="set"><label data-ar="دقة العرض">Resolution</label><div class="seg" id="sRes"><button data-v="auto" data-ar="تلقائي">Auto</button><button data-v="1920">1080p</button><button data-v="2560">2K</button><button data-v="3840">4K</button></div><div class="hint" id="sResHint"></div><div class="hint" id="sResMore"></div></div>
   <div class="set"><label data-ar="الدقة الديناميكية">Dynamic resolution</label><div class="seg" id="sDyn"><button data-v="1" data-ar="تشغيل">On</button><button data-v="0" data-ar="إيقاف">Off</button></div><div class="hint" data-ar="تخلي اللعبة على رقم الـ FPS اللي اخترته: لو كانت بتنزل عنه تخفف دقة الرسم شوي (ما تنزل لدرجة المربعات)، ولو فيه مجال ترجعها كاملة. وإذا الرقم ما ينوصل له في مكان ثقيل، تثبت على 30 بصورة واضحة.">Keeps the frame rate you picked: if it would drop below, the drawing resolution is lowered a little (never to the point of blocks), and raised back in full when there is room. Where that rate is out of reach, it holds a steady 30 with a sharp picture.</div></div>
   <div class="set"><label data-ar="ضبابية الحركة">Motion blur</label><div class="seg" id="sMb"><button data-v="0" data-ar="إيقاف">Off</button><button data-v="1" data-ar="تشغيل">On</button></div><div class="hint" data-ar="مثل الكاميرا الحقيقية: اللي يمر بسرعة جنبك يتمدد مع الحركة، والسيارات تبقى واضحة. (مع الجودة الفائقة)">Like a real camera: what rushes past you streaks with the motion, while the cars stay sharp. (With Ultra quality)</div></div>
   <div class="set"><label data-ar="تنعيم الحواف">Anti-aliasing</label><div class="seg" id="sAA"><button data-v="fxaa" data-ar="سريع FXAA">Fast FXAA</button><button data-v="msaa" data-ar="دقيق MSAA">Sharp MSAA</button></div><div class="hint" data-ar="السريع أخف بكثير على كروت الشاشة المدمجة. تغييره يعيد تشغيل اللعبة.">Fast is much lighter on integrated graphics. Changing it restarts the game.</div></div>
@@ -15947,12 +15947,13 @@ function renderFrame(cam) {
     return;
   }
   if (cam === camera) updateProbe();
-  if (AA.rt) { renderer.setRenderTarget(AA.rt); renderer.render(scene, cam); if (PHONE) rainDepthCopy(renderer, AA.rt.depthTexture, cam, AA.rt.width, AA.rt.height); renderer.setRenderTarget(null); if (PHONE) phoneCabTick(AA.mat, cam); AA.quad.render(renderer); }
+  if (AA.rt) { renderer.setRenderTarget(AA.rt); renderer.render(scene, cam); if (PHONE) { const c = renderer.domElement, s = Math.min(1, c.width / AA.rt.width); rainDepthCopy(renderer, AA.rt.depthTexture, cam, Math.round(AA.rt.width * s), Math.round(AA.rt.height * s)); } renderer.setRenderTarget(null); if (PHONE) phoneCabTick(AA.mat, cam); AA.quad.render(renderer); }
   else renderer.render(scene, cam);
   if (cam === camera) drawRain(cam);
 }
 function basePixelRatio() {
   const w = innerWidth, h = innerHeight;
+  if (PHONE && phoneFix() && !PH.tour) { const p = window.devicePixelRatio || 1, k = +SAVE.res / Math.max(w, h); return Math.abs(k / p - 1) < .03 ? p : Math.min(k, 6); } // (2K is within a few points of most iPhones' own screens: then exactly those)
   if (PHONE) return Math.min(window.devicePixelRatio || 1, Math.sqrt((SI_LIGHT ? SI_LIGHT > 1 ? .55e6 : .8e6 : 2.25e6) / (w * h))); // (a phone has more points than it can fill: about 1580 x 730 at most)
   return SAVE.res === 'auto' ? (window.devicePixelRatio || 1) : clamp(Math.min(+SAVE.res / w, +SAVE.res * 9 / 16 / h), .5, 4);
 }
@@ -16226,7 +16227,7 @@ function applyResolution() {
   // on a smaller screen is only shrunk again by the browser): a drawing at or above the screen's pixels goes out as it
   // is, a smaller one is rebuilt by FSR at the screen's resolution
   const offscreen = !!(composer || AA.rt), phys = window.devicePixelRatio || 1;
-  const out = composer && upNow() ? Math.min(base, Math.max(pr, phys)) : base;
+  const out = PHONE ? Math.min(base, phys) : composer && upNow() ? Math.min(base, Math.max(pr, phys)) : base; // (a phone's 4K is drawn aside and brought down to the screen's own points)
   renderer.setPixelRatio(offscreen ? out : pr); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (composer) { composer.setPixelRatio(pr); composer.setSize(w, h); }
@@ -16237,7 +16238,8 @@ function applyResolution() {
   const up = !!(composer && composer.fsr) && pr < out * .999; // a drawing smaller than the canvas is rebuilt by FSR
   const taau = !!(composer && composer.taau) && taauWanted(); // (or by the temporal upscaler, which also smooths the edges at any size)
   if (composer && composer.fsr) { composer.fsr.enabled = up && !taau; composer.sharp.enabled = !up && !taau; composer.taau.enabled = taau; if (composer.fxaa) composer.fxaa.enabled = !taau; }
-  $('sResHint').textContent = lg('Resolution: ', 'دقة العرض: ') + Math.round(w * out) + '×' + Math.round(h * out) + (up || taau ? lg(' · drawn at ', ' · ترسم بدقة ') + iw + '×' + ih + (taau ? lg(' and rebuilt from several frames (temporal)', ' وتبنيها من عدة فريمات (الرفع الزمني)') : lg(' and rebuilt with FSR', ' وترفعها FSR')) : '');
+  $('sResHint').textContent = lg('Resolution: ', 'دقة العرض: ') + Math.round(w * (PHONE ? pr : out)) + '×' + Math.round(h * (PHONE ? pr : out)) + (up || taau ? lg(' · drawn at ', ' · ترسم بدقة ') + iw + '×' + ih + (taau ? lg(' and rebuilt from several frames (temporal)', ' وتبنيها من عدة فريمات (الرفع الزمني)') : lg(' and rebuilt with FSR', ' وترفعها FSR')) : '');
+  if (PHONE) { const S = Math.round(w * phys) + '×' + Math.round(h * phys); $('sResMore').textContent = SI_LIGHT ? lg('The game closed by itself before, so it runs light for now and this choice waits for the next update.', 'اللعبة قفلت قبل، فهي الحين على الوضع الخفيف والخيار هذا موقف لين التحديث الجاي.') : !phoneFix() ? lg('Auto: the game lowers it a little by itself when the phone gets slow. The smoothest.', 'تلقائي: اللعبة تخففها شوي بنفسها لو الجوال ثقل. الأسلس.') : pr > phys * 1.02 ? lg('More points than your screen has (' + S + '): smoother edges, but the heaviest on the phone and the battery. If it gets slow, pick 2K or Auto.', 'أكثر من نقاط شاشتك (' + S + '): الحواف أنعم، بس أثقل شي على الجوال والبطارية. لو بطّت اختر 2K أو تلقائي.') : lg('Sharper than Auto and stays as it is. If it gets slow, go back to Auto.', 'أوضح من التلقائي وثابتة ما تنزل. لو بطّت ارجع لتلقائي.'); }
   $('sUpHint').textContent = (fboost().up && composer ? lg('Frame boost is on Most frames: it draws as Performance does. ', '«تحسين الفريم» على أقصى، فالرسم مثل «أداء». ') : '') + (composer && upNow() ? lg('Now: drawn at ', 'الحين: ترسم ') + iw + '×' + ih + lg(' and rebuilt to ', ' وتطلع لك ') + Math.round(w * out) + '×' + Math.round(h * out) + (iw * ih < w * out * h * out * .98 ? lg(' · ', ' · أخف على كرت الشاشة بنسبة ') + Math.round((1 - iw * ih / (w * out * h * out)) * 100) + lg('% less for the graphics card to draw', '٪') : '') : lg('Off: every point is drawn, the heaviest.', 'مطفي: ترسم كل نقطة، وهذا الأثقل.'));
   LODB.want = taau ? Math.log2(Math.min(1, ih / Math.max(1, h * out))) - LODB.extra : up ? Math.log2(ih / Math.max(1, h * out)) : 0; if (composer && composer.taau) composer.taau.seq = clamp(Math.round(8 * (h * out / ih) ** 2), 8, 32); // (the pictures for the screen's size: 14a_lod.js; smaller drawings need more different places to see every point of the screen)
   if (HUD.sp) resizeHUD();
@@ -18142,12 +18144,14 @@ void main`);
 }
 function phoneCabTick(m, cam) { m.uniforms.cab.value = CABLIFT.value = ckOn && cam === camera && player && player.model.cockpit.asset ? lerp(9, 14, ENV.night) : 0; m.uniforms.nf.value.set(cam.near, cam.far); if (m.uniforms.glow) { m.uniforms.glow.value.x = lerp(.64, .07, ENV.night); m.uniforms.glow.value.y = SI_LIGHT ? 0 : lerp(1, 2.0, ENV.night); } }
 // the resolution on a phone: four steps, a change at most every few seconds, up again only twice: only the one picture the world is drawn into changes its size, the screen's own stays
+const phoneFix = () => !SI_LIGHT && SAVE.res !== 'auto'; // (a resolution picked in the settings: it stays as picked, only the distance may give way)
 const PH_RES = [1, .88, .77, .67, .58];
 function phoneSize() { const w = innerWidth, h = innerHeight, pr = basePixelRatio() * drawScale(), iw = Math.max(1, Math.floor(w * pr)), ih = Math.max(1, Math.floor(h * pr)); if (AA.rt && (AA.rt.width !== iw || AA.rt.height !== ih)) { AA.rt.setSize(iw, ih); AA.mat.uniforms.resolution.value.set(1 / iw, 1 / ih); } }
 function phoneRes(raw) {
-  if (PH.tour) return; if (!PH.res) { PH.far = clamp(SAVE.phF || 1, .28, 1); if (PH.far < 1) updateLOD(camera.position, SAVE.q, true); PH.res = { i: clamp(SAVE.phL | 0, 0, 4), t: 0, n: 0, w: 0, good: 0, ups: 0, was: 0, lock: false }; STATE.dyn = PH_RES[PH.res.i]; phoneSize(); }
+  if (PH.tour) return; if (!PH.res) { PH.far = clamp(SAVE.phF || 1, .28, 1); if (PH.far < 1) updateLOD(camera.position, SAVE.q, true); { const x = phoneFix(); PH.res = { i: x ? 0 : clamp(SAVE.phL | 0, 0, 4), t: 0, n: 0, w: 0, good: 0, ups: 0, was: 0, lock: x, fix: x, low: 0 }; } STATE.dyn = PH_RES[PH.res.i]; phoneSize(); }
   const R = PH.res; if (raw > .25) { R.t = R.n = 0; return; } if ((R.w -= raw) > 0) return; R.t += raw; R.n++; if (R.t < 3) return; const f = R.n / R.t; R.t = R.n = 0;
   const to = i => { R.i = i; STATE.dyn = PH_RES[i]; phoneSize(); R.w = 2; R.good = 0; if (SAVE.phL !== i) { SAVE.phL = i; saveGame(); } };
+  if (R.fix && R.low < 3 && (R.low = f < 26 ? R.low + 1 : 0) === 3) toast(lg((SAVE.res === '3840' ? '4K' : '2K') + ' is heavy for this phone: Settings, Resolution, Auto', 'دقة ' + (SAVE.res === '3840' ? '4K ثقيلة على جوالك، جرّب 2K أو تلقائي' : '2K ثقيلة على جوالك، جرّب تلقائي') + ' من الإعدادات')); // (once)
   if (R.was) { const w = R.was; R.was = 0; if (f < w * 1.07 && R.i > 0) { R.lock = true; to(R.i - 1); return; } } // (smaller did not make it faster: it is not the number of points. Back, and left alone)
   if (R.fw) { const w = R.fw; R.fw = 0; if (f < w * 1.05) { R.fl = true; PH.far = SAVE.phF = Math.min(1, PH.far / .74); R.w = 3; updateLOD(camera.position, SAVE.q, true); saveGame(); return; } }
   if (f < 34 && !R.fl && (R.lock || R.i >= 2) && PH.far > .3) { R.fw = f; PH.far = SAVE.phF = Math.max(.28, PH.far * .74); R.w = 3; R.good = 0; updateLOD(camera.position, SAVE.q, true); saveGame(); return; }
@@ -18156,7 +18160,7 @@ function phoneRes(raw) {
 }
 // once round the island behind the loading screen, by day, by night and in the rain: each thing is drawn for the first time here, where nobody waits for it, and not at full speed on the road
 async function phoneTour() {
-  const keep = JSON.stringify(SAVE), at = [player.pos.x, player.pos.z, player.psi], hour = CLOCK.h, was = STATE.overlay, L = []; PH.tour = true; STATE.started = true; STATE.overlay = null; $('hud').classList.remove('hide'); resizeHUD();
+  const keep = JSON.stringify(SAVE), at = [player.pos.x, player.pos.z, player.psi], hour = CLOCK.h, was = STATE.overlay, L = []; PH.tour = true; phoneSize(); STATE.started = true; STATE.overlay = null; $('hud').classList.remove('hide'); resizeHUD();
   for (const r of ROADS) for (const k of r.n > 900 ? [.04, .2, .36, .52, .68, .84] : [.1, .5, .9]) L.push([r, k]);
   const see = (r, k, back) => { const o = r.at(r.len * k, {}), ln = r.laneAt ? 2.6 : 0, b = back ? Math.PI : 0; player.place(o.x - o.tz * ln, o.z + o.tx * ln, Math.atan2(-o.tx, -o.tz) + b); camSnap = true; tick(performance.now()); };
   try {
@@ -18165,7 +18169,7 @@ async function phoneTour() {
     for (const h of [0, 18.6]) { CLOCK.h = h; for (let i = 0; i < L.length; i += 5) { see(L[i][0], L[i][1]); await sleep(0); } }
     CLOCK.h = hour; setWeather('rain', true); for (let i = 0; i < L.length; i += 9) { see(L[i][0], L[i][1]); await sleep(0); }
   } finally {
-    for (const k in SAVE) delete SAVE[k]; Object.assign(SAVE, JSON.parse(keep)); setWeather(SAVE.wx || 'auto', true); CLOCK.h = hour; player.place(...at); camSnap = true; RW.buf.length = 0; tick(performance.now()); STATE.started = false; STATE.overlay = was; $('hud').classList.add('hide'); PH.tour = false; PH.slow = 0; saveGame();
+    for (const k in SAVE) delete SAVE[k]; Object.assign(SAVE, JSON.parse(keep)); setWeather(SAVE.wx || 'auto', true); CLOCK.h = hour; player.place(...at); camSnap = true; RW.buf.length = 0; tick(performance.now()); STATE.started = false; STATE.overlay = was; $('hud').classList.add('hide'); PH.tour = false; phoneSize(); PH.slow = 0; saveGame();
   }
 }
 function phoneMats(root, f) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) { const t = m[k]; if (t && t.isTexture) f(t, m); } if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k].value; if (t && t.isTexture) f(t, m); } } }); }
@@ -18274,7 +18278,7 @@ function phoneUI() {
   { const e = document.querySelector('#mtrack small'); if (e) e.textContent = lg('Current mission', 'المهمة الحالية'); const w = $('sRw').closest('.set').querySelector('.hint'); if (w) w.textContent = lg('Hold ⏪ to run time back up to 15 seconds, then let go to drive on from there.', 'اضغط ⏪ مطوّل عشان ترجّع الوقت لين 15 ثانية لورا، وشيل إصبعك عشان تكمل من هناك.');
     const k = document.querySelector('#help .keys'); if (k) k.innerHTML = [[lg('Arrows, left', 'السهمين يسار'), lg('Steer: hold the arrow', 'التوجيه: اضغط على السهم يمين أو يسار')], [lg('Gas', 'بنزين'), lg('Go', 'امش')], [lg('Brake', 'فرامل'), lg('Brake, and reverse once stopped', 'فرامل، ومع الوقوف رجوع للخلف')], [lg('Hand', 'يد'), lg('Handbrake (for drifting)', 'فرامل اليد (للدرفت)')], [lg('Boost', 'بوست'), lg('Speed boost: refills as you drive', 'بوست السرعة: يتعبّى وأنت تسوق')], ['⏪', lg('Rewind time: hold it, up to 15 seconds back', 'ترجيع الوقت: اضغط مطوّل، لين 15 ثانية لورا')], [lg('Camera', 'الكاميرا'), lg('Change the view (one from inside: drag the screen to look round)', 'تغيير الكاميرا (فيها داخلية: اسحب الشاشة عشان تلف بنظرك)')], [lg('Map', 'الخريطة'), lg('Map and races', 'الخريطة والسباقات')], [lg('Play', 'العب'), lg('Stop at a race stand (orange flags) and press it', 'وقف عند مكان السباق (الأعلام البرتقالية) واضغطها')]].map(([a, b]) => `<span><kbd style="direction:inherit;font-family:Cairo,sans-serif">${a}</kbd></span><span>${b}</span>`).join(''); }
   document.body.append(mk('div', 'rot', '<div><i></i>' + lg('Turn your phone sideways', 'لف جوالك بالعرض') + '<br><small style="font-weight:600;font-size:15px;opacity:.75">' + lg('If nothing happens, switch off the rotation lock', 'إذا ما تغيّر شيء، طفّ قفل دوران الشاشة') + '</small></div>'));
-  for (const id of ['sRes', 'sUp', 'sUt', 'sAA', 'sMb']) { const e = $(id), s = e && e.closest('.set'); if (s) s.classList.add('phno'); } { const e = $('sQ').querySelector('[data-v="3"]'); if (e) e.classList.add('phno'); } if (!RUNWAY.on) for (const id of ['mPlanes', 'pPlanes']) $(id).classList.add('phno'); if (!document.documentElement.requestFullscreen) $('mFull').classList.add('phno');
+  $('sRes').querySelector('[data-v="1920"]').classList.add('phno'); for (const id of ['sUp', 'sUt', 'sAA', 'sMb']) { const e = $(id), s = e && e.closest('.set'); if (s) s.classList.add('phno'); } { const e = $('sQ').querySelector('[data-v="3"]'); if (e) e.classList.add('phno'); } if (!RUNWAY.on) for (const id of ['mPlanes', 'pPlanes']) $(id).classList.add('phno'); if (!document.documentElement.requestFullscreen) $('mFull').classList.add('phno');
   addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault()); // (an iPhone's two-finger zoom: gas and steering are two fingers)
   for (const n of ['touchend', 'click']) addEventListener(n, () => { if (typeof SND !== 'undefined' && SND.ctx && SND.ctx.state !== 'running') SND.ctx.resume().catch(() => { }); PAD.kb = true; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); if (STATE.started && !STATE.overlay) openPause(); } });
@@ -18516,7 +18520,7 @@ function renderSettings() {
   $('sBr').value = SAVE.br; $('sBrV').textContent = SAVE.br + '%'; applyResolution();
 }
 // render distance: takes effect at once (05_nature.js updateLOD)
-$('sRd').addEventListener('input', e => { SAVE.rd = clamp(Math.round(+e.target.value), 1, 35); if (PHONE) { PH.far = SAVE.phF = 1; if (PH.res) PH.res.lock = PH.res.fl = false; } $('sRdV').textContent = SAVE.rd; updateLOD(camera.position, SAVE.q, true); saveGame(); });
+$('sRd').addEventListener('input', e => { SAVE.rd = clamp(Math.round(+e.target.value), 1, 35); if (PHONE) { PH.far = SAVE.phF = 1; if (PH.res) { PH.res.lock = PH.res.fix; PH.res.fl = false; } } $('sRdV').textContent = SAVE.rd; updateLOD(camera.position, SAVE.q, true); saveGame(); });
 // brightness: takes effect at once (04_sky.js applyBrightness)
 $('sBr').addEventListener('input', e => { SAVE.br = clamp(Math.round(+e.target.value / 5) * 5, 50, 150); $('sBrV').textContent = SAVE.br + '%'; applyBrightness(); saveGame(); });
 $('sLang').addEventListener('click', e => { // every text is picked when the page loads, so switching reloads it
@@ -18529,7 +18533,7 @@ for (const id in SEGS) $(id).addEventListener('click', e => {
   if (key === 'aa') { if (SAVE.aa !== v) { SAVE.aa = v; saveGame(); location.reload(); } return; } // needs a new WebGL context
   SAVE[key] = v; saveGame();
   if (key === 'fps') { PACE.due = 0; DYN.no = 0; DYN.aim = 0; }
-  if (key === 'fps' || key === 'res' || key === 'dyn' || key === 'q' || key === 'up') { STATE.dyn = 1; DYN.good = DYN.cool = 0; DYN.ceil = 1; DYN.since = 99; }
+  if (key === 'fps' || key === 'res' || key === 'dyn' || key === 'q' || key === 'up') { STATE.dyn = 1; DYN.good = DYN.cool = 0; DYN.ceil = 1; DYN.since = 99; if (PHONE) PH.res = null; }
   if (key === 'up' || key === 'ut') setupComposer(); // (the temporal upscaler draws without MSAA: the frame buffers change)
   else if (key === 'res' || key === 'dyn' || key === 'fps') applyResolution();
   if (key === 'fb') applyBoost();
@@ -18630,7 +18634,7 @@ async function buildWorld() {
     if (PHONE && !globalThis.SI_NOTOUR) try { await progress(.99, lg('Driving round the island once…', 'جولة تجهيز على الجزيرة…')); await phoneTour(); } catch (e) { console.warn('the tour broke off', e); }
     await SIB.ahead([SFX_RECS.crash, ...Object.values(ENGINE_RECS)].filter(Boolean).flatMap(R => [R.pcm, R.ep])); // (the sounds, ready for the first touch)
     $('loading').classList.add('hide');
-    showOverlay('menu');
+    showOverlay('menu'); if (SAVE.resBack) { delete SAVE.resBack; saveGame(); toast(lg('The game closed by itself, so the resolution is back on Auto', 'اللعبة قفلت من نفسها، فرجّعنا الدقة تلقائي')); }
     if (carRefund) { const el = $('mRefund'); el.textContent = lg('The old cars are gone, only your real ones are left. You got ' + fmtNum(carRefund) + ' credits back for the ones you owned.', 'شلنا السيارات القديمة وبقت سياراتك الحقيقية بس. رجعنا لك ' + fmtNum(carRefund) + ' رصيد عن اللي كنت تملكها.'); el.classList.remove('hide'); }
     $('mNote').textContent = $('sResHint').textContent + lg(' · Quality: ', ' · الجودة: ') + lg(['Low', 'Medium', 'High', 'Ultra'], ['منخفضة', 'متوسطة', 'عالية', 'فائقة'])[SAVE.q] + lg(' · change it in Settings', ' · تقدر تغيّرها من الإعدادات');
     requestAnimationFrame(frame);
