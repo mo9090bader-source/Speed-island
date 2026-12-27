@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>جزيرة السرعة</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جزيرة السرعة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07090d">
+<!-- The game is game.html. This page installs it: in the browser it says how to put it on the Home Screen, in the installed app it keeps every file on the phone (files.json lists them, sw.js serves them with no network) and then starts it. A phone held upright gets the game laid on its side. -->
+<style>
+html,body{margin:0;height:100%;background:#07090d;overflow:hidden;touch-action:none;overscroll-behavior:none}
+#hold{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh}
+.side #hold{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+iframe{position:absolute;left:0;top:0;border:0;width:100%;height:100%;background:#07090d}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#07090d;color:#fff;font:600 16px/1.6 system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+#wait b{font-size:34px;line-height:1.3}#wait i{display:block;width:min(420px,60vmax);height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}#wait u{display:block;height:100%;width:0;background:#ff7a1a;transition:width .3s}#wait small{font-size:14px;opacity:.7}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ask #wait{padding:20px;justify-items:center;overflow:auto;place-content:safe center;touch-action:pan-y}.ask:not(.busy) #wait i{display:none}.ask #wait i{width:min(300px,78vw)}
+#wait img{border-radius:22px}#wait ol{text-align:start;margin:0;padding-inline-start:26px;max-width:min(340px,84vw);font-size:17px}#wait li{margin:9px 0}[hidden]{display:none!important}
+#wait button{min-height:50px;min-width:270px;padding:8px 22px;border-radius:15px;border:1.5px solid rgba(255,255,255,.3);background:none;color:#fff;font:inherit;font-weight:700;font-size:17px}#wait button:disabled{opacity:.5}#wait #play{background:#ff7a1a;border-color:#ff7a1a;color:#1a0a00}
+/* the installed app: the whole glass, behind the clock and the notch too */
+@media (display-mode:standalone),(display-mode:fullscreen){#hold{height:100vh}.side #hold{width:100vh}}
+#wait .b{display:inline-block;padding:1px 9px;border-radius:7px;background:rgba(255,255,255,.14);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="safe"></div>
+<div id="hold">
+<iframe id="game" allow="autoplay *; gamepad *; screen-wake-lock *" title="جزيرة السرعة"></iframe>
+<div id="wait"></div>
+</div>
+<script>
+const $ = i => document.getElementById(i), frame = $('game'), wait = $('wait'), root = document.documentElement, STORE = 'speed-island';
+const APP = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
+let asking = true; // (asking: a page of words, not laid on its side)
+function lay() {
+  const side = !asking && innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches; root.classList.toggle('side', side);
+  // the phone's notch: where its room is needed, as seen from the game
+  const s = getComputedStyle($('safe')), t = s.paddingTop, r = s.paddingRight, b = s.paddingBottom, l = s.paddingLeft, at = side ? { l: t, t: r, r: b, b: l } : { l, t, r, b };
+  try { const d = frame.contentDocument.documentElement; for (const k in at) d.style.setProperty('--x' + k, at[k]); } catch (e) { }
+}
+addEventListener('resize', lay); addEventListener('orientationchange', () => setTimeout(lay, 300)); frame.addEventListener('load', () => { lay(); frame.contentWindow.focus(); });
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+const ICON = '<img src="icon-192.png" width="104" height="104" alt="">';
+const say = (t, small) => { $('pct').textContent = t; $('note').textContent = small || ''; }, bar = f => { wait.querySelector('u').style.width = Math.round(f * 100) + '%'; };
+function words(html, busy) { asking = true; root.classList.add('ask'); root.classList.toggle('busy', !!busy); wait.innerHTML = ICON + '<b>جزيرة السرعة</b>' + html; lay(); }
+
+// ----- the files on the phone -----
+const keyOf = f => f.p + '?' + f.h, TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', png: 'image/png', webmanifest: 'application/manifest+json' };
+async function kept() { try { const r = await (await caches.open(STORE)).match('files.json'); return r ? await r.json() : null; } catch (e) { return null; } }
+async function listed(ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch('files.json', { cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error('files.json ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function keep(L, onPart) { // only what is not here yet comes down, so a broken download goes on where it stopped
+  const C = await caches.open(STORE), all = L.files.reduce((s, f) => s + f.s, 0), todo = []; let got = 0, next = 0;
+  for (const f of L.files) if (await C.match(keyOf(f))) got += f.s; else todo.push(f); onPart(got / all);
+  const one = async f => { for (let k = 0; ; k++) try { const r = await fetch(keyOf(f), { cache: 'no-store' }); if (!r.ok) throw new Error(f.p + ' ' + r.status); const x = await r.blob(); if (x.size !== f.s) throw new Error(f.p + ' ' + x.size + '/' + f.s); await C.put(keyOf(f), new Response(x, { headers: { 'content-type': TYPE[f.p.split('.').pop()] || 'application/octet-stream' } })); break; } catch (e) { if (k > 2 || (e && e.name === 'QuotaExceededError')) throw e; await new Promise(r => setTimeout(r, 900 * (k + 1))); } got += f.s; onPart(got / all); };
+  await Promise.all([0, 1, 2].map(async () => { while (next < todo.length) await one(todo[next++]); }));
+  await C.put('files.json', new Response(JSON.stringify(L), { headers: { 'content-type': 'application/json' } }));
+  const now = new Set(L.files.map(f => new URL(keyOf(f), location.href).href).concat(new URL('files.json', location.href).href)); for (const q of await C.keys()) if (!now.has(q.url)) await C.delete(q);
+}
+
+// ----- start -----
+function play() {
+  asking = false; root.classList.remove('ask', 'busy'); lay();
+  wait.innerHTML = '<b>جزيرة السرعة</b><i><u></u></i><span>جاري فتح اللعبة…</span>'; frame.src = 'game.html';
+  const poll = setInterval(() => { try { const d = frame.contentDocument; if (d.getElementById('lmsg') && d.getElementById('lbar').firstElementChild.style.width) { clearInterval(poll); wait.remove(); } } catch (e) { } }, 200);
+}
+async function install() {
+  const old = await kept(); let L = null; try { L = await listed(old ? 2500 : 20000); } catch (e) { }
+  if (old && (!L || L.v === old.v)) return play();
+  words('<i><u></u></i><span id="pct"></span><small id="note"></small>', true);
+  try {
+    if (!('serviceWorker' in navigator) || !window.caches) throw new Error('no service worker');
+    if (!L) throw new Error('no network');
+    say(old ? 'نزل تحديث جديد للعبة…' : 'نحفظ اللعبة في جوالك…');
+    await navigator.serviceWorker.ready; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+    await keep(L, f => { bar(f); say((old ? 'نزل تحديث جديد للعبة… ' : 'نحفظ اللعبة في جوالك… ') + Math.floor(f * 100) + '%', old ? '' : 'مرة وحدة بس، حوالي 51 ميجا. خلك على واي فاي ولا تطلع لين يخلص'); });
+    play();
+  } catch (e) {
+    if (old) return play(); // (the one that is here still plays)
+    const full = e && e.name === 'QuotaExceededError';
+    words('<span id="pct"></span><small id="note"></small><button id="play">كمّل التحميل</button>');
+    say(full ? 'مساحة الجوال ما تكفي' : 'انقطع النت قبل ما يخلص', full ? 'فضّ حوالي 200 ميجا وجرّب' : 'اللي نزل محفوظ، وبيكمل من وين وقف'); $('play').onclick = install;
+  }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+if (APP) install();
+else {
+  words('<ol><li>اضغط <span class="b">•••</span> أو زر المشاركة في سفاري، ثم «مشاركة»</li><li>انزل واختر <span class="b">إضافة إلى الشاشة الرئيسية</span></li><li>خلّ خيار <span class="b" dir="ltr">Open as Web App</span> شغّال واضغط «إضافة»</li><li>افتحها من الأيقونة وخلك على واي فاي أول مرة، وبعدها تشتغل بدون نت</li></ol><button id="here">العبها هنا بدون إضافة</button>');
+  $('here').onclick = install;
+}
+</script>
+</body>
+</html>
